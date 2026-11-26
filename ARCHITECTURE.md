@@ -358,6 +358,51 @@ its inferred edge while retaining the existing callee/receiver deduplication.
 This is static branch-wise syntax coverage, not proof that all branches execute together.
 AST cache schema 43 invalidates older template and conditional recovery records.
 
+## Service ports
+
+`graphify/service_ports/` turns the interfaces a service offers or uses into graph nodes, for the
+couplings that are not code references: a gRPC service, a Kafka topic, a parent pom or imported BOM.
+`extract_service_ports(root, nodes, *, paths=None)` reads Java sources (Quarkus `@GrpcService`,
+`@GrpcClient` and generated stubs, SmallRye `@Incoming`/`@Outgoing`/`@Channel`, Spring
+`@KafkaListener`, `KafkaTemplate`, `StreamBridge`, Kafka Streams), `pom.xml` and the application
+configuration (`application*.properties|yml|yaml`, Helm `values*.yaml`) of the corpus, and returns
+an extraction fragment: one `service_port` node per interface key (`grpc:<package>.<Service>[/<Rpc>]`,
+`topic:<name>`, `artifact:<groupId>:<artifactId>`, id hashed from the key so case is kept) and
+`provides_port` / `requires_port` edges from the class or method node that owns each piece of
+evidence. It is a library call made after `extract()`; it is not part of the default pipeline.
+
+- **Owners are looked up, never minted.** The owner is the node `extract()` already wrote with the
+  same `source_file`, `source_location` (Java declarations start at their first annotation) and
+  name, or the `manifest_ingest` package node of a `pom.xml`. Zero or several candidates: no edge,
+  and the evidence is listed under `unanchored` in the returned `service_port_report`.
+- **Unresolved evidence never reaches the graph.** A topic given by an unknown constant, a SpEL
+  expression, a topic pattern, a placeholder no configuration resolves, a gRPC class whose
+  generated `*Grpc` holder (and so its proto service name) is not in the corpus: each is reported
+  with its reason and Java names, and produces no node or edge.
+- **Confidence.** `EXTRACTED` when the key is written in the source (literal, constant,
+  `SERVICE_NAME` of a generated class in the corpus, pom coordinates); `INFERRED` when it needs a
+  deduction (configuration resolution, the grpc-java rpc naming convention, a Kafka Streams receiver
+  taken from the start of a call chain); `AMBIGUOUS` when it is a framework default stated nowhere
+  (a SmallRye channel or Spring Cloud Stream binding without a topic key takes its own name).
+- **Configuration per environment.** Environments come from file names and profile keys
+  (`values-prod.yaml`, `application-prod.yml`, `%prod.key`), normalized so they meet. A topic is
+  one port per distinct resolved value; the edge records `environments` (empty: every environment),
+  `environments_unresolved` and the `config_origins` lines. Configuration only resolves Java files
+  of the same module (the directory before `src/main/`). Secret-looking keys and values are never
+  stored; `valueFrom` and Helm templates are never followed.
+- **Corpus boundary.** `service_port_files(root)` walks with `detect`'s noise-directory and
+  `.graphifyignore` rules (it exists because `collect_files` does not list `.properties`); explicit
+  `paths` outside `root` are dropped, symbolic links are not followed, files over 1 MiB
+  (configuration) or 2 MiB (sources, poms) are skipped, and a pom declaring a DTD or entity is
+  refused before parsing.
+
+`cross_repo_ports.link_shared_service_ports(merged)` runs in `merge-graphs` and `global add` next to
+`cross_repo_types` and `cross_repo_calls`. Port nodes that carry the same key and come from
+different repos get a `same_port_as` edge (`INFERRED`, `context: cross_repo`): equal keys name the
+same interface, they do not prove that both sides reach the same broker or server. Edges only, no
+node merging; the pass deletes its own previous edges before recomputing, so adding repos one at a
+time matches a single merge.
+
 ## Adding a new language extractor
 
 1. Add an `extract_<lang>(path: Path) -> dict` function following the existing pattern (tree-sitter parse → walk nodes → collect `nodes` and `edges` → call-graph second pass for INFERRED `calls` edges). New languages go in their own module under `graphify/extractors/` - see `graphify/extractors/MIGRATION.md`; `extract.py` re-exports them while the existing ones are ported out of it.

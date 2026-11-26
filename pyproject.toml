@@ -176,7 +176,7 @@ dev = [
 package = true
 
 [tool.setuptools]
-packages = ["graphify", "graphify.extractors", "graphify.exporters"]
+packages = ["graphify", "graphify.extractors", "graphify.exporters", "graphify.service_ports", "graphify.service_ports.config", "graphify.service_ports.recognizers"]
 include-package-data = false
 
 [tool.setuptools.package-data]

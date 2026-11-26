@@ -98,7 +98,7 @@ def global_add(source_path: Path, repo_tag: str) -> dict:
     """Add or update a project graph in the global graph.
 
     Returns a summary dict with keys: repo_tag, nodes_added, nodes_removed, skipped,
-    cross_repo_calls.
+    cross_repo_calls, cross_repo_ports.
     Skipped=True means the source graph hasn't changed since last add.
     """
     from graphify.build import prefix_graph_for_global, prune_repo_from_graph
@@ -120,7 +120,7 @@ def global_add(source_path: Path, repo_tag: str) -> dict:
         )
     if existing.get("source_hash") == src_hash:
         return {"repo_tag": repo_tag, "nodes_added": 0, "nodes_removed": 0, "skipped": True,
-                "cross_repo_calls": 0}
+                "cross_repo_calls": 0, "cross_repo_ports": 0}
 
     # Load source graph
     from graphify.security import check_graph_file_size_cap
@@ -178,6 +178,11 @@ def global_add(source_path: Path, repo_tag: str) -> dict:
     from graphify.cross_repo_calls import link_cross_repo_member_calls
 
     cross_repo_calls = link_cross_repo_member_calls(G)
+    # Same recompute-from-scratch contract for service ports keyed alike in
+    # different repos.
+    from graphify.cross_repo_ports import link_shared_service_ports
+
+    cross_repo_ports = link_shared_service_ports(G)
     _save_global_graph(G)
 
     manifest["repos"][repo_tag] = {
@@ -190,7 +195,8 @@ def global_add(source_path: Path, repo_tag: str) -> dict:
     _save_manifest(manifest)
 
     return {"repo_tag": repo_tag, "nodes_added": added, "nodes_removed": removed,
-            "skipped": False, "cross_repo_calls": cross_repo_calls}
+            "skipped": False, "cross_repo_calls": cross_repo_calls,
+            "cross_repo_ports": cross_repo_ports}
 
 
 def global_remove(repo_tag: str) -> int:

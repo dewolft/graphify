@@ -3889,6 +3889,12 @@ def dispatch_command(cmd: str) -> None:
         call_links = _link_calls(merged)
         if call_links:
             print(f"  resolved {call_links} member call(s) across repos")
+        # A gRPC service, topic or parent pom keyed the same in two repos arrives
+        # as two port nodes; link them so the hop between services has a path.
+        from graphify.cross_repo_ports import link_shared_service_ports as _link_ports
+        port_links = _link_ports(merged)
+        if port_links:
+            print(f"  linked {port_links} service port(s) shared across repos")
         if previous_path is not None:
             _restored = 0
             for _nid, _data in merged.nodes(data=True):

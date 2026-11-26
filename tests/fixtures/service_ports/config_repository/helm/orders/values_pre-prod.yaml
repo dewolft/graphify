@@ -1,0 +1,4 @@
+deployment:
+  env:
+    - name: ORDERS_TOPIC
+      value: orders-created

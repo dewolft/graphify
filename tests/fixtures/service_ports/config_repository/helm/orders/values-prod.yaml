@@ -1,0 +1,10 @@
+deployment:
+  containers:
+    - image: orders
+      variables:
+        - name: ORDERS_TOPIC
+          value: orders-created-prod
+        - name: BILLING_HOST
+          value: billing.prod.svc
+        - name: AUDIT_PREFIX
+          value: orders

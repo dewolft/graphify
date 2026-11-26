@@ -1,0 +1,21 @@
+{{- if .Values.service.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: {{ .Chart.Name }}
+  name: {{ .Values.service.name }}
+spec:
+  ports:
+    - port: {{ .Values.service.port }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: orders-account
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: "{{ .Chart.Name }}"
+{{- end }}

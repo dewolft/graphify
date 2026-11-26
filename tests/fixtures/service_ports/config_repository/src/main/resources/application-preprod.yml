@@ -1,0 +1,5 @@
+quarkus:
+  grpc:
+    clients:
+      billing:
+        host: billing-preprod

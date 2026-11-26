@@ -1,0 +1,19 @@
+service:
+  name: orders-api
+  port: 8080
+deployment:
+  env:
+    - name: ORDERS_TOPIC
+      value: orders-created
+    - name: KAFKA_BOOTSTRAP
+      value: kafka:9092
+    - name: BILLING_HOST
+      valueFrom:
+        configMapKeyRef:
+          name: orders-config
+          key: billing-host
+    - name: DB_PASSWORD
+      value: fake-db-password-42
+ports:
+  - name: http
+    containerPort: 8080

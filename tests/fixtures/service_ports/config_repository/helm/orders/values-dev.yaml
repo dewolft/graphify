@@ -1,0 +1,6 @@
+app:
+  settings:
+    - name: ORDERS_TOPIC
+      value: orders-created
+    - name: BILLING_HOST
+      value: billing-dev
